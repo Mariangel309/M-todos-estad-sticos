@@ -1,0 +1,68 @@
+# Re-ejecución del EDA con las Nuevas Variables
+
+Repetimos el esquema de análisis univariado y bivariado (Capítulo 1) para las tres variables recién creadas, evaluando su relación con la variable respuesta `median_house_value`.
+
+## Análisis Univariado
+
+```{r fig-univ-nuevas, fig.height=4}
+pu1 <- ggplot(datos, aes(x = rooms_per_household)) +
+  geom_histogram(bins = 40, fill = "#f59e0b", color = "white") +
+  coord_cartesian(xlim = c(0, 15)) +
+  labs(title = "Habitaciones por Hogar", x = "rooms_per_household", y = "Frecuencia")
+
+pu2 <- ggplot(datos, aes(x = bedrooms_per_room)) +
+  geom_histogram(bins = 40, fill = "#ef4444", color = "white") +
+  labs(title = "Proporción de Dormitorios", x = "bedrooms_per_room", y = "Frecuencia")
+
+pu3 <- ggplot(datos, aes(x = population_per_household)) +
+  geom_histogram(bins = 40, fill = "#14b8a6", color = "white") +
+  coord_cartesian(xlim = c(0, 10)) +
+  labs(title = "Personas por Hogar", x = "population_per_household", y = "Frecuencia")
+
+pu1 + pu2 + pu3
+```
+
+**Interpretación:**
+
+Las tres variables presentan sesgo positivo con presencia de valores extremos (por ejemplo, distritos con más de 100 habitaciones por hogar o más de 1000 personas por hogar), por lo que los ejes se acotaron para visualizar mejor el cuerpo de la distribución. `rooms_per_household` se concentra mayoritariamente entre 4 y 6 habitaciones por hogar. `bedrooms_per_room` se concentra entre 0.15 y 0.24, un rango razonable para vivienda residencial estándar. `population_per_household` se concentra cerca de 2 a 4 personas por hogar, consistente con tamaños de hogar típicos, con una cola de valores atípicos que podría corresponder a errores de registro o zonas de alta densidad ocupacional (p. ej. dormitorios colectivos).
+
+## Análisis Bivariado vs `median_house_value`
+
+```{r fig-biv-rph}
+ggplot(datos, aes(x = rooms_per_household, y = median_house_value)) +
+  geom_point(alpha = 0.15, color = "#f59e0b") +
+  geom_smooth(method = "loess", color = "darkred") +
+  coord_cartesian(xlim = c(0, 15)) +
+  scale_y_continuous(labels = dollar_format()) +
+  labs(title = "Valor de la Vivienda vs Habitaciones por Hogar",
+       x = "rooms_per_household", y = "Valor Medio Vivienda")
+```
+
+**Interpretación:** se observa una asociación positiva moderada: distritos con más habitaciones por hogar (viviendas más grandes) tienden a tener un valor medio más alto, aunque con dispersión considerable y con un aplanamiento marcado a partir de las 8 habitaciones por hogar.
+
+```{r fig-biv-bpr}
+ggplot(datos, aes(x = bedrooms_per_room, y = median_house_value)) +
+  geom_point(alpha = 0.15, color = "#ef4444") +
+  geom_smooth(method = "loess", color = "darkred") +
+  scale_y_continuous(labels = dollar_format()) +
+  labs(title = "Valor de la Vivienda vs Proporción de Dormitorios",
+       x = "bedrooms_per_room", y = "Valor Medio Vivienda")
+```
+
+**Interpretación:** la relación es negativa y es la más clara de las tres variables nuevas. A mayor proporción del espacio destinado a dormitorios (relativo al total de habitaciones), menor el valor medio de la vivienda. Esto es consistente con la idea de que una proporción alta de dormitorios sobre habitaciones totales suele asociarse a unidades más pequeñas o de construcción más económica, con menos espacios adicionales (living, estudio, etc.) que sí elevan el valor de una propiedad.
+
+```{r fig-biv-pph}
+ggplot(datos, aes(x = population_per_household, y = median_house_value)) +
+  geom_point(alpha = 0.15, color = "#14b8a6") +
+  geom_smooth(method = "loess", color = "darkred") +
+  coord_cartesian(xlim = c(0, 10)) +
+  scale_y_continuous(labels = dollar_format()) +
+  labs(title = "Valor de la Vivienda vs Personas por Hogar",
+       x = "population_per_household", y = "Valor Medio Vivienda")
+```
+
+**Interpretación:** la relación con el valor de la vivienda es débil y prácticamente plana en el rango típico (2 a 5 personas por hogar), lo que coincide con la correlación cercana a cero calculada en el capítulo anterior (-0.02). El hacinamiento por sí solo no parece ser un buen predictor lineal del valor de la propiedad.
+
+## Síntesis
+
+De las tres variables creadas, `bedrooms_per_room` es la que exhibe la relación más informativa y consistente con `median_house_value`, seguida de `rooms_per_household`. `population_per_household` aporta poca señal lineal adicional. En conjunto, las tres variables logran su objetivo principal: sustituir a `total_rooms`, `total_bedrooms`, `population` y `households` —fuertemente correlacionadas entre sí— por métricas de composición del hogar, más interpretables y sin el problema de multicolinealidad severa detectado en el Capítulo 2.

@@ -1,0 +1,9 @@
+bookdown::gitbook:
+  css: style.css
+  config:
+    toc:
+      collapse: section
+      before: |
+        <li><strong>Métodos Estadísticos</strong></li>
+    download: no
+  split_by: section

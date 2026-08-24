@@ -1,0 +1,150 @@
+# Análisis Univariado de Variables Independientes
+
+En esta sección evaluamos la distribución de las variables independientes ($X$), tanto numéricas como categóricas.
+
+## Ubicación Geográfica (Longitud y Latitud)
+
+```{r fig-geo}
+p1 <- ggplot(datos, aes(x = longitude)) +
+  geom_histogram(bins = 30, fill = "#2b5c8f", color = "white") +
+  labs(title = "Distribución de Longitud", x = "Longitud", y = "Frecuencia")
+
+p2 <- ggplot(datos, aes(x = latitude)) +
+  geom_histogram(bins = 30, fill = "#2b5c8f", color = "white") +
+  labs(title = "Distribución de Latitud", x = "Latitud", y = "Frecuencia")
+
+p1 + p2
+```
+
+**Interpretación:**
+
+Ambas variables presentan una distribución bimodal marcada. Esto refleja la concentración geográfica de la población de California en dos grandes aglomeraciones urbanas principales: la zona del Área de la Bahía (San Francisco) y la zona del Sur de California (Los Ángeles y San Diego).
+
+## Antigüedad Media de la Vivienda
+
+```{r fig-antiguedad}
+ggplot(datos, aes(x = housing_median_age)) +
+  geom_histogram(bins = 30, fill = "#4682b4", color = "white") +
+  geom_boxplot(aes(y = -500), width = 300, fill = "orange", alpha = 0.5) +
+  labs(title = "Distribución de la Edad Media de las Casas", x = "Edad Media (Años)", y = "Frecuencia")
+```
+
+Muestra una distribución relativamente uniforme entre los 10 y los 40 años, con un pico atípico en los 52 años. Este pico final indica un truncamiento superior en la recolección original del censo (datos censurados a partir de 52 años).
+
+## Conteo de Estructuras (Habitaciones, Dormitorios, Población y Hogares)
+
+```{r fig-estructuras}
+p_rooms <- ggplot(datos, aes(x = total_rooms)) +
+  geom_histogram(bins = 40, fill = "#3b82f6", color = "white") + scale_x_log10() +
+  labs(title = "Total de Habitaciones (Escala Log)", x = "Habitaciones")
+
+p_bed <- ggplot(datos, aes(x = total_bedrooms)) +
+  geom_histogram(bins = 40, fill = "#3b82f6", color = "white") + scale_x_log10() +
+  labs(title = "Total de Dormitorios (Escala Log)", x = "Dormitorios")
+
+p_pop <- ggplot(datos, aes(x = population)) +
+  geom_histogram(bins = 40, fill = "#10b981", color = "white") + scale_x_log10() +
+  labs(title = "Población (Escala Log)", x = "Población")
+
+p_house <- ggplot(datos, aes(x = households)) +
+  geom_histogram(bins = 40, fill = "#10b981", color = "white") + scale_x_log10() +
+  labs(title = "Hogares (Escala Log)", x = "Hogares")
+
+(p_rooms + p_bed) / (p_pop + p_house)
+```
+
+**Interpretación:**
+
+En su escala original, estas cuatro variables presentan un sesgo positivo severo (cola larga a la derecha). Al transformar a escala logarítmica, la distribución se aproxima a la normalidad. Cabe destacar que `total_bedrooms` contiene 207 valores faltantes (NA).
+
+## Ingreso Medio (`median_income`)
+
+```{r fig-ingreso}
+ggplot(datos, aes(x = median_income)) +
+  geom_histogram(bins = 30, fill = "#8b5cf6", color = "white") +
+  labs(title = "Distribución del Ingreso Medio", x = "Ingreso Medio (Decenas de miles USD)", y = "Frecuencia")
+```
+
+**Interpretación:**
+
+Presenta una distribución unimodal con sesgo a la derecha. La mayoría de los distritos concentran ingresos medios entre 2.0 y 6.0 (decenas de miles de dólares), con algunos distritos de altos ingresos en la cola superior.
+
+## Proximidad al Océano (`ocean_proximity`)
+
+```{r fig-oceano}
+ggplot(datos, aes(x = fct_infreq(ocean_proximity), fill = ocean_proximity)) +
+  geom_bar() +
+  scale_fill_brewer(palette = "Set2") +
+  theme(legend.position = "none") +
+  labs(title = "Frecuencia por Proximidad al Océano", x = "Proximidad al Océano", y = "Frecuencia")
+```
+
+**Interpretación:**
+
+La categoría con mayor representación es `<1H OCEAN`, seguida de `INLAND`. `NEAR OCEAN` y `NEAR BAY` son menos frecuentes, mientras que `ISLAND` es una categoría marginal con solo 5 observaciones.
+
+# Análisis Bivariado (Variable Respuesta vs Independientes)
+
+Analizamos cómo influyen las variables independientes sobre la variable respuesta $Y$: `median_house_value`.
+
+## Precio vs Ingreso Medio
+
+```{r fig-precio-ingreso}
+ggplot(datos, aes(x = median_income, y = median_house_value)) +
+  geom_point(alpha = 0.2, color = "#2563eb") +
+  geom_smooth(method = "lm", color = "red", se = FALSE) +
+  scale_y_continuous(labels = dollar_format()) +
+  labs(title = "Valor de la Vivienda vs Ingreso Medio", x = "Ingreso Medio", y = "Valor Medio Vivienda")
+```
+
+**Interpretación:**
+
+Existe una clara asociación lineal positiva entre el ingreso medio del distrito y el valor de las viviendas. A mayor nivel socioeconómico de la zona, el precio del inmueble se incrementa significativamente. También se observa la línea horizontal en $500,000 provocada por el tope máximo de censura del dataset.
+
+## Precio vs Antigüedad del Inmueble
+
+```{r fig-precio-antiguedad}
+ggplot(datos, aes(x = housing_median_age, y = median_house_value)) +
+  geom_point(alpha = 0.1, color = "#059669") +
+  geom_smooth(method = "loess", color = "darkred") +
+  scale_y_continuous(labels = dollar_format()) +
+  labs(title = "Valor de la Vivienda vs Antigüedad", x = "Edad Media (Años)", y = "Valor Medio Vivienda")
+```
+
+**Interpretación:**
+
+Muestra una alta dispersión y una correlación positiva relativamente débil. La antigüedad por sí sola no devalúa la propiedad, pues muchas viviendas antiguas están ubicadas en zonas de alta plusvalía o históricas.
+
+## Precio vs Proximidad al Océano
+
+```{r fig-precio-oceano}
+ggplot(datos, aes(x = reorder(ocean_proximity, median_house_value, FUN = median),
+                y = median_house_value, fill = ocean_proximity)) +
+  geom_boxplot(alpha = 0.7) +
+  scale_y_continuous(labels = dollar_format()) +
+  theme(legend.position = "none") +
+  labs(title = "Distribución del Precio según Proximidad al Océano",
+       x = "Proximidad al Océano", y = "Valor Medio Vivienda")
+```
+
+**Interpretación:**
+
+Las propiedades en el interior (`INLAND`) tienen precios sustancialmente menores. Estar cerca del mar (`<1H OCEAN`, `NEAR OCEAN`, `NEAR BAY`) o en la isla otorga una prima sustancial al valor del suelo.
+
+# Prueba de Diferencia de Medias (ANOVA)
+
+Evaluamos si existen diferencias estadísticamente significativas en el precio medio de las casas entre las distintas categorías de proximidad al océano.
+
+```{r anova}
+# Modelo ANOVA
+modelo_anova <- aov(median_house_value ~ ocean_proximity, data = datos)
+summary(modelo_anova)
+
+# Prueba Tukey HSD
+tukey_res <- TukeyHSD(modelo_anova)
+head(tukey_res$ocean_proximity)
+```
+
+**Interpretación Estadística:**
+
+Dado que el $p\text{-valor} < 2.2 \times 10^{-16}$ es inferior al nivel de significancia del $5\%$ ($\alpha = 0.05$), se rechaza la hipótesis nula ($H_0$). Concluimos que la ubicación geográfica con respecto a la costa produce diferencias estadísticamente significativas en el valor promedio de los inmuebles.

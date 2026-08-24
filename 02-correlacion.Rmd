@@ -1,0 +1,54 @@
+# Matriz y Gráficos de Correlación entre Variables Independientes
+
+En esta sección analizamos las relaciones entre las 8 variables independientes numéricas del dataset (`longitude`, `latitude`, `housing_median_age`, `total_rooms`, `total_bedrooms`, `population`, `households`, `median_income`), con el fin de detectar problemas de multicolinealidad antes de un eventual modelado de regresión.
+
+```{r vars-indep}
+vars_indep <- c("longitude", "latitude", "housing_median_age", "total_rooms",
+                 "total_bedrooms", "population", "households", "median_income")
+
+datos_corr <- datos %>%
+  select(all_of(vars_indep)) %>%
+  drop_na()
+
+matriz_cor <- cor(datos_corr)
+round(matriz_cor, 2)
+```
+
+## Mapa de Calor de Correlación
+
+```{r fig-heatmap, fig.width=8, fig.height=7}
+corrplot(matriz_cor,
+         method = "color",
+         type = "upper",
+         addCoef.col = "black",
+         number.cex = 0.7,
+         tl.col = "black",
+         tl.srt = 45,
+         col = colorRampPalette(c("#2563eb", "white", "#dc2626"))(200),
+         title = "Mapa de Calor de Correlación entre Variables Independientes",
+         mar = c(0, 0, 2, 0))
+```
+
+## Matriz de Dispersión
+
+```{r fig-scatterplot-matrix, fig.width=10, fig.height=9}
+ggpairs(datos_corr,
+        lower = list(continuous = wrap("points", alpha = 0.1, size = 0.5, color = "#2563eb")),
+        upper = list(continuous = wrap("cor", size = 3)),
+        diag = list(continuous = wrap("densityDiag", fill = "#93c5fd", alpha = 0.6))) +
+  theme_minimal(base_size = 8)
+```
+
+## Interpretación: Multicolinealidad
+
+El mapa de calor y la matriz de dispersión evidencian un problema de **multicolinealidad severa** entre cuatro variables: `total_rooms`, `total_bedrooms`, `population` y `households`.
+
+- `total_bedrooms` y `households` presentan una correlación de **0.98**, prácticamente redundantes entre sí.
+- `total_rooms` correlaciona con `total_bedrooms` en **0.93**, con `households` en **0.92** y con `population` en **0.86**.
+- `population` y `households` correlacionan en **0.91**.
+
+Esto tiene sentido conceptual: en distritos con más hogares, es esperable que también haya más habitaciones, más dormitorios y más población total, ya que las cuatro variables son, en el fondo, distintas formas de medir el "tamaño" del distrito censal (no del hogar individual). Incluir las cuatro variables sin transformación en un modelo de regresión lineal generaría coeficientes inestables y de difícil interpretación, además de inflar innecesariamente la varianza de las estimaciones (alto VIF).
+
+Por otro lado, `median_income` no muestra correlación relevante con estas cuatro variables (todas por debajo de 0.20 en valor absoluto), por lo que aporta información independiente. `longitude` y `latitude` están fuertemente correlacionadas entre sí (-0.92), lo cual es un artefacto geográfico esperado dado el eje diagonal que sigue la costa de California, y no un problema de fondo ya que ambas se conservan típicamente juntas para representar ubicación.
+
+La solución natural a esta redundancia —en lugar de eliminar variables y perder información— es **combinarlas en razones (ratios)**, lo que se desarrolla en la siguiente sección mediante ingeniería de características.

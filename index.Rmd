@@ -1,0 +1,45 @@
+---
+title: "Análisis Exploratorio de Datos y Métodos Estadísticos"
+subtitle: "Dataset: California Housing"
+author: "Paulo Poveda & Maria Angel..."
+date: "`r Sys.Date()`"
+site: bookdown::bookdown_site
+output:
+  bookdown::gitbook:
+    config:
+      toc:
+        collapse: section
+    split_by: section
+documentclass: book
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 9,
+  fig.height = 5,
+  fig.align = "center"
+)
+
+library(tidyverse)
+library(patchwork)
+library(scales)
+library(knitr)
+library(corrplot)
+library(GGally)
+```
+
+# Introducción {-}
+
+Este trabajo presenta el análisis exploratorio de datos (EDA) y los métodos estadísticos aplicados al dataset **California Housing**, con el objetivo de comprender la estructura de las variables independientes, su relación con la variable respuesta `median_house_value`, y detectar problemas de multicolinealidad antes de un eventual modelado.
+
+```{r carga-datos}
+datos <- read_csv("housing.csv")
+glimpse(datos)
+```
+
+```{r tema}
+theme_set(theme_minimal())
+```
